@@ -59,10 +59,15 @@ ok "Зависимости установлены"
 
 # ---------------------------------------------------------------------
 step "4/7 ИИ-агент opencode"
-if ! command -v opencode >/dev/null 2>&1 && [ ! -x "$HOME/.opencode/bin/opencode" ]; then
-  curl -fsSL https://opencode.ai/install | bash
+export PATH="$HOME/.opencode/bin:$HOME/.npm-global/bin:$PATH"
+if ! command -v opencode >/dev/null 2>&1; then
+  if ! curl -fsSL https://opencode.ai/install | bash; then
+    warn "Официальный установщик недоступен — ставлю opencode через npm"
+    $SUDO apt-get install -y --no-install-recommends nodejs npm
+    npm config set prefix "$HOME/.npm-global"
+    npm install -g opencode-ai
+  fi
 fi
-export PATH="$HOME/.opencode/bin:$PATH"
 opencode --version || die "opencode не установился"
 ok "opencode установлен"
 

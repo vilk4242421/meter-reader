@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-export PATH="$HOME/.opencode/bin:$PATH"
+export PATH="$HOME/.opencode/bin:$HOME/.npm-global/bin:$PATH"
 LOG_DIR="$ROOT/data/agent-logs"
 mkdir -p "$LOG_DIR"
 

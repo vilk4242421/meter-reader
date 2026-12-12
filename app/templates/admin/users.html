@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<h1>Управление пользователями</h1>
+<div class="card table-wrap">
+  <table id="users">
+    <thead><tr><th>Логин</th><th>ФИО</th><th class="hide-mobile">E-mail</th><th>Роль</th><th>Приборов</th><th>Статус</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const ME = {{ user.id }};
+async function load() {
+  const users = await api("/api/admin/users");
+  document.querySelector("#users tbody").innerHTML = users.map(u => `
+    <tr data-id="${u.id}">
+      <td><b>${esc(u.username)}</b></td><td>${esc(u.full_name)}</td><td class="hide-mobile">${esc(u.email || "")}</td>
+      <td><select class="role" ${u.id === ME ? "disabled" : ""}>
+        <option value="user" ${u.role === "user" ? "selected" : ""}>Обходчик</option>
+        <option value="admin" ${u.role === "admin" ? "selected" : ""}>Администратор</option></select></td>
+      <td>${u.devices}</td>
+      <td>${u.is_blocked ? '<span class="tag anomaly">заблокирован</span>' : '<span class="tag">активен</span>'}</td>
+      <td>${u.id === ME ? "" : `<button class="btn small ${u.is_blocked ? "secondary" : "danger"} block">${u.is_blocked ? "Разблокировать" : "Заблокировать"}</button>`}</td>
+    </tr>`).join("");
+  document.querySelectorAll("#users .role").forEach(s => s.onchange = async () => {
+    try { await api(`/api/admin/users/${s.closest("tr").dataset.id}`, { method: "PATCH", json: { role: s.value } }); toast("Роль изменена"); }
+    catch (e) { toast(e.message, true); }
+    load();
+  });
+  document.querySelectorAll("#users .block").forEach(b => b.onclick = async () => {
+    const u = users.find(x => x.id == b.closest("tr").dataset.id);
+    try { await api(`/api/admin/users/${u.id}`, { method: "PATCH", json: { is_blocked: !u.is_blocked } }); toast(u.is_blocked ? "Разблокирован" : "Заблокирован"); }
+    catch (e) { toast(e.message, true); }
+    load();
+  });
+}
+load().catch(e => toast(e.message, true));
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="device-head">
+  <h1>Уведомления об аномалиях</h1>
+  <button class="btn secondary" id="read-all">Отметить все прочитанными</button>
+</div>
+<div class="card" id="list"><p class="muted">Загрузка…</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const KIND = { growth: "Резкий рост", interval: "Интервал снятия", decrease: "Меньше предыдущего" };
+async function load() {
+  const n = await api("/api/notifications");
+  const el = document.getElementById("list");
+  el.innerHTML = n.items.length ? n.items.map(a => `
+    <div class="notif ${a.is_read ? "" : "unread"}">
+      <span class="tag anomaly">${KIND[a.kind] || a.kind}</span>
+      <div><a href="/devices/${a.device_id}">Прибор № ${esc(a.device)}</a> · ${fmtDate(a.taken_at)}<br>
+      <span class="small">${esc(a.message)}</span></div>
+    </div>`).join("") : '<p class="muted">Аномалий не обнаружено.</p>';
+}
+document.getElementById("read-all").onclick = async () => { await api("/api/notifications/read", { method: "POST" }); load(); refreshBadge(); };
+load().catch(e => toast(e.message, true));
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Мои приборы{% endblock %}
+{% block content %}
+<div class="device-head">
+  <h1>{% if user.is_admin %}Все приборы{% else %}Мои приборы{% endif %}</h1>
+  <a class="btn" href="/devices">Справочник приборов</a>
+</div>
+<div id="empty" class="card" hidden>
+  <p>Приборов пока нет. Добавьте счётчики в <a href="/devices">справочнике приборов</a>, затем снимайте показания по фото.</p>
+</div>
+<div class="grid" id="cards"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_ADMIN = {{ user.is_admin|tojson }};
+(async () => {
+  const list = await api("/api/devices");
+  document.getElementById("empty").hidden = list.length > 0;
+  document.getElementById("cards").innerHTML = list.map(d => `
+    <a class="card device-card" href="/devices/${d.id}" style="color:inherit;text-decoration:none">
+      <div class="device-head">
+        <span class="tag ${d.type}">${esc(d.type_title)}</span>
+        ${d.unread_anomalies ? `<span class="tag anomaly">аномалий: ${d.unread_anomalies}</span>` : ""}
+      </div>
+      <div><b>№ ${esc(d.serial_number)}</b></div>
+      <div class="muted small">${esc(d.location || "место не указано")}</div>
+      ${IS_ADMIN ? `<div class="muted small">Обходчик: ${esc(d.owner)}</div>` : ""}
+      <div class="value">${d.last_value !== null ? fmtNum(d.last_value, d.digits_frac) + " " + d.unit : "—"}</div>
+      <div class="muted small">${d.last_date ? "снято " + fmtDate(d.last_date) : "показаний ещё нет"}</div>
+      <span class="btn small" style="align-self:flex-start">Снять показание →</span>
+    </a>`).join("");
+})().catch(e => toast(e.message, true));
+</script>
+{% endblock %}

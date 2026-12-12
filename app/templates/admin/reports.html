@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Сводный отчёт{% endblock %}
+{% block content %}
+<h1>Сводный отчёт по показаниям и аномалиям</h1>
+<div class="card">
+  <div class="row">
+    <div><label for="from">С даты</label><input type="date" id="from"></div>
+    <div><label for="to">По дату</label><input type="date" id="to"></div>
+    <div class="actions" style="flex:2 1 300px">
+      <button class="btn" id="build">Сформировать</button>
+      <button class="btn secondary" id="xlsx">Экспорт Excel</button>
+      <button class="btn secondary" id="csv">Экспорт CSV</button>
+    </div>
+  </div>
+</div>
+<div class="grid" id="totals"></div>
+<div class="card table-wrap"><h2>Сводка по приборам</h2>
+  <table id="summary"><thead><tr><th>Прибор</th><th>Тип</th><th class="hide-mobile">Место</th><th>Обходчик</th><th>Показаний</th>
+    <th>Первое</th><th>Последнее</th><th>Расход</th><th>Аномалий</th></tr></thead><tbody></tbody></table></div>
+<div class="card table-wrap"><h2>Аномалии за период</h2>
+  <table id="anomalies"><thead><tr><th>Дата</th><th>Прибор</th><th>Вид</th><th>Описание</th></tr></thead><tbody></tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const q = () => { const p = new URLSearchParams(); const f = document.getElementById("from").value, t = document.getElementById("to").value;
+  if (f) p.set("date_from", f); if (t) p.set("date_to", t); return p; };
+async function build() {
+  const r = await api("/api/admin/report?" + q());
+  const t = r.totals;
+  document.getElementById("totals").innerHTML = [["Приборов", t.devices], ["Показаний", t.readings], ["Ручных правок", t.manual], ["Аномалий", t.anomalies]]
+    .map(([k, v]) => `<div class="card"><div class="muted small">${k}</div><div class="stat">${v}</div></div>`).join("");
+  document.querySelector("#summary tbody").innerHTML = r.summary.map(s => `<tr class="${s.anomalies ? "anomaly" : ""}">
+    <td><a href="/devices/${s.device_id}">№ ${esc(s.serial)}</a></td><td>${esc(s.type)}</td><td class="hide-mobile">${esc(s.location)}</td><td>${esc(s.owner)}</td>
+    <td>${s.count}</td><td class="num">${fmtNum(s.first)}</td><td class="num">${fmtNum(s.last)}</td>
+    <td class="num">${s.consumption !== null ? fmtNum(s.consumption) + " " + s.unit : "—"}</td><td>${s.anomalies}</td></tr>`).join("")
+    || '<tr><td colspan="9" class="muted">Нет данных</td></tr>';
+  document.querySelector("#anomalies tbody").innerHTML = r.anomalies.map(a => `<tr>
+    <td>${a.date}</td><td>№ ${esc(a.serial)}</td><td><span class="tag anomaly">${esc(a.kind)}</span></td><td>${esc(a.message)}</td></tr>`).join("")
+    || '<tr><td colspan="4" class="muted">Аномалий нет</td></tr>';
+}
+document.getElementById("build").onclick = () => build().catch(e => toast(e.message, true));
+document.getElementById("xlsx").onclick = () => location.href = "/api/admin/report/export?format=xlsx&" + q();
+document.getElementById("csv").onclick = () => location.href = "/api/admin/report/export?format=csv&" + q();
+build().catch(e => toast(e.message, true));
+</script>
+{% endblock %}

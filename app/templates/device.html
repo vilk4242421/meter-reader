@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Прибор № {{ device.serial_number }}{% endblock %}
+{% block content %}
+<div class="device-head">
+  <div>
+    <h1>Прибор № {{ device.serial_number }}</h1>
+    <p class="muted" style="margin-top:-10px">
+      <span class="tag {{ device.type }}">{{ device.type_title }}</span>
+      {{ device.location or "место не указано" }} · разрядность {{ device.digits_int }}{% if device.digits_frac %}+{{ device.digits_frac }}{% endif %}
+      {% if user.is_admin %} · обходчик: {{ device.owner.full_name or device.owner.username }}{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn secondary" id="export-csv" href="/api/devices/{{ device.id }}/export?format=csv">Экспорт CSV</a>
+    <a class="btn secondary" id="export-xlsx" href="/api/devices/{{ device.id }}/export?format=xlsx">Экспорт Excel</a>
+  </div>
+</div>
+
+<section class="card" id="capture">
+  <h2>Снять показание</h2>
+  <div class="upload-zone" id="drop">
+    <div class="actions" style="justify-content:center">
+      <button class="btn" id="btn-live">📷 Камера в браузере</button>
+      <label class="btn secondary" style="margin:0">📱 Сфотографировать
+        <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+      </label>
+      <label class="btn secondary" style="margin:0">🖼 Загрузить фото (можно несколько)
+        <input type="file" id="file-multi" accept="image/*" multiple hidden>
+      </label>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">или перетащите сюда файлы. Дата снятия берётся из поля ниже, иначе — из EXIF фото.</p>
+    <div class="row" style="max-width:420px;margin:12px auto 0;text-align:left">
+      <div><label for="taken-at">Дата и время снятия</label><input type="datetime-local" id="taken-at"></div>
+    </div>
+    <div class="camera-box" id="camera-box" hidden>
+      <video id="video" playsinline autoplay muted></video>
+      <div class="camera-frame"></div>
+      <div class="camera-hint">Наведите жёлтую рамку на окно с цифрами</div>
+      <div class="actions" style="justify-content:center;margin-top:10px">
+        <button class="btn" id="btn-shot">Сделать снимок</button>
+        <button class="btn secondary" id="btn-close-cam">Закрыть камеру</button>
+      </div>
+    </div>
+  </div>
+  <div id="upload-status" class="muted small" style="margin-top:10px"></div>
+  <div id="drafts"></div>
+</section>
+
+<section class="card">
+  <h2>Динамика потребления</h2>
+  <div class="chart-box"><canvas id="chart"></canvas></div>
+  <p class="muted small" id="chart-empty" hidden>Для графика нужно хотя бы два подтверждённых показания.</p>
+</section>
+
+<section class="card">
+  <h2>История показаний</h2>
+  <div class="table-wrap">
+    <table id="history">
+      <thead><tr><th>Дата снятия</th><th>Показание, {{ device.unit }}</th><th class="hide-mobile">Распознано</th>
+        <th>Расход</th><th>Признаки</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/chart.umd.min.js"></script>
+<script>
+window.DEVICE = {{ {"id": device.id, "digits_int": device.digits_int, "digits_frac": device.digits_frac, "unit": device.unit}|tojson }};
+</script>
+<script src="/static/js/device.js"></script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Справочник приборов{% endblock %}
+{% block content %}
+<h1>Справочник приборов</h1>
+<section class="card">
+  <h2 id="form-title">Добавить прибор</h2>
+  <form id="device-form">
+    <input type="hidden" name="id" id="device-id">
+    <div class="row">
+      <div><label for="type">Тип</label>
+        <select name="type" id="type" required>
+          <option value="water">Вода</option>
+          <option value="electricity">Электроэнергия</option>
+        </select></div>
+      <div><label for="serial_number">Заводской номер</label><input name="serial_number" id="serial_number" required maxlength="64"></div>
+      <div style="flex:2 1 260px"><label for="location">Место установки</label><input name="location" id="location" maxlength="256" placeholder="кв. 12, санузел"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div><label for="digits_int">Разрядность: целая часть</label><input type="number" name="digits_int" id="digits_int" min="1" max="9" value="5" required></div>
+      <div><label for="digits_frac">Разрядность: дробная часть</label><input type="number" name="digits_frac" id="digits_frac" min="0" max="4" value="3" required></div>
+      {% if user.is_admin %}
+      <div><label for="owner_id">Обходчик</label>
+        <select name="owner_id" id="owner_id">
+          {% for u in users %}<option value="{{ u.id }}" {% if u.id == user.id %}selected{% endif %}>{{ u.full_name or u.username }} ({{ u.username }})</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="actions">
+        <button class="btn" type="submit" id="save-btn">Добавить</button>
+        <button class="btn secondary" type="button" id="cancel-btn" hidden>Отмена</button>
+      </div>
+    </div>
+  </form>
+</section>
+<section class="card table-wrap">
+  <table id="devices-table">
+    <thead><tr><th>Тип</th><th>Заводской №</th><th>Место установки</th><th>Разрядность</th>
+      {% if user.is_admin %}<th>Обходчик</th>{% endif %}<th>Последнее показание</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>window.IS_ADMIN = {{ user.is_admin|tojson }};</script>
+<script src="/static/js/devices.js"></script>
+{% endblock %}

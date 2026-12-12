@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Пороги аномалий{% endblock %}
+{% block content %}
+<h1>Параметры выявления аномалий</h1>
+<form class="card" id="form" style="max-width:640px">
+  <div style="margin-bottom:12px"><label for="growth_percent">Допустимый рост суточного потребления относительно предыдущего периода, %</label>
+    <input type="number" id="growth_percent" min="1" step="any" required></div>
+  <div class="row" style="margin-bottom:12px">
+    <div><label for="min_interval_days">Мин. интервал между снятиями, дней</label><input type="number" id="min_interval_days" min="0" step="any" required></div>
+    <div><label for="max_interval_days">Макс. интервал между снятиями, дней</label><input type="number" id="max_interval_days" min="1" step="any" required></div>
+  </div>
+  <div style="margin-bottom:12px"><label for="billing_webhook_url">Адрес внешней системы (биллинга) для передачи подтверждённых показаний — необязательно</label>
+    <input type="url" id="billing_webhook_url" placeholder="https://billing.example.ru/api/readings"></div>
+  <button class="btn" type="submit">Сохранить</button>
+  <p class="muted small">После сохранения аномалии по всем приборам пересчитываются с новыми порогами.</p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const F = ["growth_percent", "min_interval_days", "max_interval_days", "billing_webhook_url"];
+(async () => { const s = await api("/api/admin/settings"); F.forEach(k => document.getElementById(k).value = s[k]); })();
+document.getElementById("form").onsubmit = async e => {
+  e.preventDefault();
+  const body = {};
+  F.forEach(k => body[k] = k === "billing_webhook_url" ? document.getElementById(k).value : Number(document.getElementById(k).value));
+  try { await api("/api/admin/settings", { method: "PUT", json: body }); toast("Пороги сохранены, аномалии пересчитаны"); refreshBadge(); }
+  catch (e2) { toast(e2.message, true); }
+};
+</script>
+{% endblock %}

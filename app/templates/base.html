@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <title>{% block title %}Счётчики{% endblock %} — Оцифровка показаний</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">▮▮▮</span> Оцифровка показаний</a>
+  {% if user %}
+  <button class="menu-btn" id="menu-btn" aria-label="Меню">☰</button>
+  <nav class="nav" id="nav">
+    <a href="/">Мои приборы</a>
+    <a href="/devices">Справочник приборов</a>
+    <a href="/notifications">Уведомления <span class="badge" id="notif-badge" hidden>0</span></a>
+    {% if user.is_admin %}
+    <span class="nav-sep">Админ:</span>
+    <a href="/admin/users">Пользователи</a>
+    <a href="/admin/settings">Пороги</a>
+    <a href="/admin/reports">Отчёты</a>
+    {% endif %}
+    <span class="nav-user">{{ user.full_name or user.username }}{% if user.is_admin %} · админ{% endif %}</span>
+    <a href="/logout" class="nav-logout">Выход</a>
+  </nav>
+  {% endif %}
+</header>
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
